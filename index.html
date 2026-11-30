@@ -369,7 +369,7 @@ function selectPhoto(group, index) {
  thumbs.forEach((thumb, i) => thumb.setAttribute('aria-pressed', String(i === index)));
  group.querySelector('output').value = (index + 1) + ' / ' + photos.length + ' · ' + thumbs[index].getAttribute('aria-label');
  group.querySelector('[data-step="-1"]').disabled = index === 0;
- group.querySelector('[data-step="1"]').disabled = index === photos.length - 1;
+ group.querySelector('[data-step="1"]').disabled = false;
  return true;
 }
 function changeColorOrPage(delta) {
@@ -407,7 +407,8 @@ document.querySelectorAll('.angle-group').forEach(group => {
    button.addEventListener('click', () => {
      const photos = [...group.querySelectorAll('.photos img')];
      const index = photos.findIndex(photo => !photo.hidden);
-     selectPhoto(group, button.dataset.slide === undefined ? index + Number(button.dataset.step) : Number(button.dataset.slide));
+     if (button.dataset.step === '1') browseGallery(group, 1);
+     else selectPhoto(group, button.dataset.slide === undefined ? index - 1 : Number(button.dataset.slide));
    });
  });
 });
