@@ -376,26 +376,13 @@ function stepGallery(group, delta) {
    selectAngle(group, nextAngle);
    return;
  }
- const card = group.closest('article');
- const groups = [...card.querySelectorAll('.angle-group')];
- const nextColor = groups.indexOf(group) + delta;
- if (groups[nextColor]) {
-   card.querySelectorAll('.colors button')[nextColor].click();
-   const count = groups[nextColor].querySelectorAll('[data-slide]').length;
-   selectAngle(groups[nextColor], delta > 0 ? 0 : count - 1);
-   return;
- }
  const nextPage = leaves[current + delta];
  if (!nextPage) return;
  navigateTo(current + delta);
- const nextCard = nextPage.querySelector('article');
- if (!nextCard) return;
- const nextGroups = [...nextCard.querySelectorAll('.angle-group')];
- const nextGroup = delta > 0 ? nextGroups[0] : nextGroups.at(-1);
+ const nextGroup = nextPage.querySelector('.angle-group:not([hidden])');
  if (!nextGroup) return;
- const choices = nextCard.querySelectorAll('.colors button');
- choices[delta > 0 ? 0 : nextGroups.length - 1]?.click();
- selectAngle(nextGroup, delta > 0 ? 0 : nextGroup.querySelectorAll('[data-slide]').length - 1);
+ const count = nextGroup.querySelectorAll('[data-slide]').length;
+ selectAngle(nextGroup, delta > 0 ? 0 : count - 1);
 }
 function stepCurrent(delta) {
  const gallery = leaves[current].querySelector('.angle-group:not([hidden])');
