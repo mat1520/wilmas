@@ -277,6 +277,7 @@ document.querySelectorAll('.colors button').forEach(button => button.addEventLis
  const groups = [...card.querySelectorAll('.angle-group')];
  if (groups.length) {
    groups.forEach((group, index) => group.hidden = index !== Number(button.dataset.index));
+   selectPhoto(groups[Number(button.dataset.index)], 0);
  } else {
    card.querySelectorAll('.photos img').forEach((image, index) => image.hidden = index !== Number(button.dataset.index));
  }
@@ -391,7 +392,6 @@ function changeColorOrPage(delta) {
  const targetColor = colors[selected + delta];
  if (targetColor) {
    targetColor.click();
-   selectPhoto(card.querySelector('.angle-group:not([hidden])'), 0);
    return;
  }
  const page = leaves[current + delta];
