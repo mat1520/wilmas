@@ -292,6 +292,26 @@ header nav{grid-template-columns:auto auto minmax(0,1fr)}
 .catalog-choice img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;z-index:-2}
 .catalog-choice span{font-size:clamp(1.35rem,5vw,3.5rem);font-weight:900;text-transform:uppercase;text-shadow:0 2px 5px #000}
 .catalog-choice a:focus-visible{outline-offset:-4px}
+body:has(#inicio:not([hidden])){grid-template-rows:minmax(0,1fr)}
+body:has(#inicio:not([hidden])) > header,
+body:has(#inicio:not([hidden])) > .pager{display:none}
+.catalog-choice a{transition:background-color .25s ease}
+.catalog-choice a::after{transition:background-color .25s ease}
+.catalog-choice img,.catalog-choice span{transition:transform .28s ease}
+.catalog-choice a:is(:focus-visible,:active){background:#353535}
+.catalog-choice a:is(:focus-visible,:active)::after{background:#0002}
+.catalog-choice a:is(:focus-visible,:active) img{transform:scale(1.045)}
+.catalog-choice a:is(:focus-visible,:active) span{transform:translateY(-6px)}
+@media(hover:hover){
+ .catalog-choice a:hover{background:#353535}
+ .catalog-choice a:hover::after{background:#0002}
+ .catalog-choice a:hover img{transform:scale(1.045)}
+ .catalog-choice a:hover span{transform:translateY(-6px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .catalog-choice a,.catalog-choice a::after,.catalog-choice img,.catalog-choice span{transition:none}
+ .catalog-choice a:is(:hover,:focus-visible,:active) :is(img,span){transform:none}
+}
 .women-sets.active{display:grid;place-content:center;text-align:center}
 body:has(:is(#inicio,#mujer,#mujer-conjuntos).active) .pager,
 body:not(:has(.leaf.active)) .pager{display:none}
