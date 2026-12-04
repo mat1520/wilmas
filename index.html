@@ -320,7 +320,9 @@ body:not(:has(.leaf.active)) .pager{display:none}
  position:absolute;z-index:2;top:50%;translate:0 -50%;
  display:grid;place-items:center;width:44px;height:44px;padding:0;
  border:0;background:transparent;color:#fffd;cursor:pointer;
+ appearance:none;-webkit-tap-highlight-color:transparent;
 }
+.product .photo-arrow:is(:hover,:active,:focus){background:transparent}
 .product .photos:not(.photo-ready) .photo-arrow{visibility:hidden}
 .product .photo-prev{inset-inline-start:calc(var(--photo-inset, 0px) + 2px)}
 .product .photo-next{inset-inline-end:calc(var(--photo-inset, 0px) + 2px)}
