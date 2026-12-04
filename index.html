@@ -316,16 +316,24 @@ body:has(#inicio:not([hidden])) > .pager{display:none}
 body:has(:is(#inicio,#mujer,#mujer-conjuntos).active) .pager,
 body:not(:has(.leaf.active)) .pager{display:none}
 .product .photos{position:relative}
-.product .photo-next{
- position:absolute;z-index:2;inset-inline-end:10px;top:50%;translate:0 -50%;
+.product .photo-arrow{
+ position:absolute;z-index:2;top:50%;translate:0 -50%;
  display:grid;place-items:center;width:44px;height:44px;padding:0;
- border:2px solid currentColor;border-radius:50%;color:#fff;background:#0006;cursor:pointer;
+ border:0;background:transparent;color:#fffd;cursor:pointer;
 }
-.product .photo-next::before{
- content:"";width:11px;height:11px;border:solid currentColor;border-width:3px 3px 0 0;
- transform:translateX(-2px) rotate(45deg);
+.product .photo-prev{inset-inline-start:2px}
+.product .photo-next{inset-inline-end:2px}
+.product .photo-arrow::before,.product .photo-arrow::after{content:"";grid-area:1/1}
+.product .photo-arrow::before{
+ width:30px;height:30px;box-sizing:border-box;border:1px solid currentColor;
+ border-radius:50%;background:#0003;
 }
-.product .photo-next:is(:hover,:focus-visible){background:#000a}
+.product .photo-arrow::after{
+ width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;
+ transform:translateX(-1px) rotate(45deg);
+}
+.product .photo-prev::after{transform:translateX(1px) rotate(225deg)}
+.product .photo-arrow:is(:hover,:focus-visible)::before{background:#0006}
 </style></head><body><header><a href="#inicio" aria-label="Inicio"><img src="images/wilmas-wordmark.png" alt="Wilmas"></a><nav aria-label="Catálogo"><details class="clothing"><summary>Hombre</summary><div class="clothing-links"><a href="#conjuntos-1">Conjuntos</a><a href="#sacos-1">Sacos</a><a href="#todas">Ver todo</a><a href="#new-drop">New Drop</a></div></details><details class="clothing"><summary>Mujer</summary><div class="clothing-links"><a href="#mujer-conjuntos">Conjuntos</a></div></details><a class="info-link" href="#pedidos">Info<span aria-hidden="true">🔍</span></a></nav></header><main><section class="leaf catalog-choice" id="inicio" aria-label="Elige tu catálogo">
   <a href="#hombre"><img src="images/web/portada-wilmas-graffiti-640.webp" srcset="images/web/portada-wilmas-graffiti-640.webp 640w, images/web/portada-wilmas-graffiti-1200.webp 1200w" sizes="50vw" alt="" fetchpriority="high" decoding="async"><span>Hombre</span></a>
   <a href="#mujer"><img src="images/web/selector-mujer-derecha-640.webp" srcset="images/web/selector-mujer-derecha-640.webp 640w, images/web/selector-mujer-derecha-1024.webp 1024w" sizes="50vw" alt="" decoding="async"><span>Mujer</span></a>
@@ -480,19 +488,26 @@ function browseGallery(group, delta) {
  }
 }
 document.querySelectorAll('.product .photos').forEach(frame => {
- const next = document.createElement('button');
- next.type = 'button';
- next.className = 'photo-next';
- next.setAttribute('aria-label', 'Ver siguiente foto, color o prenda');
- next.addEventListener('click', () => {
-   const group = frame.closest('.angle-group');
-   if (group) browseGallery(group, 1);
-   else changeColorOrPage(1);
-   if (next.matches(':focus') || document.activeElement === document.body) {
-     leaves[current].querySelector('.angle-group:not([hidden]) .photo-next, .photos:not(.angle-group .photos) .photo-next')?.focus({preventScroll:true});
-   }
- });
- frame.append(next);
+ const group = frame.closest('.angle-group');
+ for (const [direction, delta, label] of [
+   ['prev', -1, 'Ver foto, color o prenda anterior'],
+   ['next', 1, 'Ver siguiente foto, color o prenda'],
+ ]) {
+   const arrow = document.createElement('button');
+   arrow.type = 'button';
+   arrow.className = 'photo-arrow photo-' + direction;
+   arrow.setAttribute('aria-label', label);
+   arrow.addEventListener('click', () => {
+     const hadFocus = document.activeElement === arrow;
+     if (group) browseGallery(group, delta);
+     else changeColorOrPage(delta);
+     if (hadFocus) {
+       const selector = '.photo-' + direction;
+       leaves[current].querySelector('.angle-group:not([hidden]) ' + selector + ', .photos:not(.angle-group .photos) ' + selector)?.focus({preventScroll:true});
+     }
+   });
+   frame.append(arrow);
+ }
 });
 pagePrev.addEventListener('click', () => changeColorOrPage(-1));
 pageNext.addEventListener('click', () => changeColorOrPage(1));
