@@ -321,19 +321,20 @@ body:not(:has(.leaf.active)) .pager{display:none}
  display:grid;place-items:center;width:44px;height:44px;padding:0;
  border:0;background:transparent;color:#fffd;cursor:pointer;
 }
-.product .photo-prev{inset-inline-start:2px}
-.product .photo-next{inset-inline-end:2px}
+.product .photos:not(.photo-ready) .photo-arrow{visibility:hidden}
+.product .photo-prev{inset-inline-start:calc(var(--photo-inset, 0px) + 2px)}
+.product .photo-next{inset-inline-end:calc(var(--photo-inset, 0px) + 2px)}
 .product .photo-arrow::before,.product .photo-arrow::after{content:"";grid-area:1/1}
 .product .photo-arrow::before{
  width:30px;height:30px;box-sizing:border-box;border:1px solid currentColor;
- border-radius:50%;background:#0003;
+ border-radius:50%;background:transparent;filter:drop-shadow(0 0 2px #000a);
 }
 .product .photo-arrow::after{
  width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;
  transform:translateX(-1px) rotate(45deg);
 }
 .product .photo-prev::after{transform:translateX(1px) rotate(225deg)}
-.product .photo-arrow:is(:hover,:focus-visible)::before{background:#0006}
+.product .photo-arrow::after{filter:drop-shadow(0 0 2px #000a)}
 </style></head><body><header><a href="#inicio" aria-label="Inicio"><img src="images/wilmas-wordmark.png" alt="Wilmas"></a><nav aria-label="Catálogo"><details class="clothing"><summary>Hombre</summary><div class="clothing-links"><a href="#conjuntos-1">Conjuntos</a><a href="#sacos-1">Sacos</a><a href="#todas">Ver todo</a><a href="#new-drop">New Drop</a></div></details><details class="clothing"><summary>Mujer</summary><div class="clothing-links"><a href="#mujer-conjuntos">Conjuntos</a></div></details><a class="info-link" href="#pedidos">Info<span aria-hidden="true">🔍</span></a></nav></header><main><section class="leaf catalog-choice" id="inicio" aria-label="Elige tu catálogo">
   <a href="#hombre"><img src="images/web/portada-wilmas-graffiti-640.webp" srcset="images/web/portada-wilmas-graffiti-640.webp 640w, images/web/portada-wilmas-graffiti-1200.webp 1200w" sizes="50vw" alt="" fetchpriority="high" decoding="async"><span>Hombre</span></a>
   <a href="#mujer"><img src="images/web/selector-mujer-derecha-640.webp" srcset="images/web/selector-mujer-derecha-640.webp 640w, images/web/selector-mujer-derecha-1024.webp 1024w" sizes="50vw" alt="" decoding="async"><span>Mujer</span></a>
@@ -487,7 +488,23 @@ function browseGallery(group, delta) {
    }
  }
 }
+const photoResize = new ResizeObserver(entries => {
+ entries.forEach(({target}) => positionPhotoArrows(target));
+});
+function positionPhotoArrows(frame) {
+ const photo = frame.querySelector('img:not([hidden])');
+ const ready = Boolean(photo?.complete && photo.naturalWidth && photo.clientHeight && photo.clientWidth);
+ frame.classList.toggle('photo-ready', ready);
+ if (!ready) return;
+ const contain = getComputedStyle(photo).objectFit === 'contain';
+ const paintedWidth = contain ? Math.min(photo.clientWidth, photo.clientHeight * photo.naturalWidth / photo.naturalHeight) : photo.clientWidth;
+ frame.style.setProperty('--photo-inset', Math.max(0, (frame.clientWidth - paintedWidth) / 2) + 'px');
+}
 document.querySelectorAll('.product .photos').forEach(frame => {
+ photoResize.observe(frame);
+ frame.addEventListener('load', () => positionPhotoArrows(frame), true);
+ frame.addEventListener('error', () => positionPhotoArrows(frame), true);
+ new MutationObserver(() => positionPhotoArrows(frame)).observe(frame, {subtree:true, attributes:true, attributeFilter:['hidden']});
  const group = frame.closest('.angle-group');
  for (const [direction, delta, label] of [
    ['prev', -1, 'Ver foto, color o prenda anterior'],
