@@ -313,7 +313,7 @@ body:has(#inicio:not([hidden])) > .pager{display:none}
  .catalog-choice a:is(:hover,:focus-visible,:active) :is(img,span){transform:none}
 }
 .women-sets.active{display:grid;place-content:center;text-align:center}
-body:has(:is(#inicio,#mujer,#mujer-conjuntos,#mujer-todas).active) .pager,
+body:has(#inicio.active) .pager,
 body:not(:has(.leaf.active)) .pager{display:none}
 .product .photos{position:relative}
 .product .photo-arrow{
@@ -363,15 +363,23 @@ const position = document.querySelector('#position');
 const pagePrev = document.querySelector('#page-prev');
 const pageNext = document.querySelector('#page-next');
 const catalogStart = leaves.findIndex(page => page.id === 'hombre');
-const catalogEnd = leaves.findIndex(page => page.id === 'mujer') - 1;
+const womenStart = leaves.findIndex(page => page.id === 'mujer');
+const ordersPage = leaves.findIndex(page => page.id === 'pedidos');
+const menPages = leaves.slice(catalogStart, womenStart);
+const womenPages = [...leaves.slice(womenStart), leaves[ordersPage]];
+let activePages = menPages;
+function catalogFor(target, fromWomen) {
+ return target >= womenStart || (target === ordersPage && fromWomen) ? womenPages : menPages;
+}
 let current = 0;
 function showPage() {
  const hash = ['#conjuntos','#sacos'].includes(location.hash) ? location.hash + '-1' : location.hash;
  const requested = leaves.findIndex(page => '#' + page.id === hash);
- renderPage(Math.max(0, requested));
+ const target = Math.max(0, requested);
+ activePages = catalogFor(target, history.state?.women);
+ renderPage(target);
 }
 function renderPage(target, keyboard = false) {
- if (target === current && leaves[target].classList.contains('active')) return;
  const page = leaves[target];
  page.style.setProperty('--travel', target < current ? '-24px' : '24px');
  leaves.forEach((leaf, index) => {
@@ -385,10 +393,11 @@ function renderPage(target, keyboard = false) {
    else link.removeAttribute('aria-current');
  });
  current = target;
- pagePrev.disabled = current <= catalogStart;
- pageNext.disabled = current >= catalogEnd;
+ const index = activePages.indexOf(page);
+ pagePrev.disabled = index <= 0;
+ pageNext.disabled = index < 0 || index === activePages.length - 1;
  position.setAttribute('aria-label','Página del catálogo');
- position.value = (current - catalogStart + 1) + ' / ' + (catalogEnd - catalogStart + 1);
+ position.value = index < 0 ? '' : (index + 1) + ' / ' + activePages.length;
  page.querySelectorAll('.nike-models a').forEach(link => {
    if (link.hash === '#' + page.id) link.setAttribute('aria-current', 'page');
  });
@@ -403,13 +412,17 @@ function renderPage(target, keyboard = false) {
 function navigateTo(target, keyboard = false) {
  const page = leaves[target];
  if (!page) return;
+ const nextCatalog = catalogFor(target, activePages === womenPages);
+ if (target === current && page.classList.contains('active') && activePages === nextCatalog) return;
+ activePages = nextCatalog;
  renderPage(target, keyboard);
- try { history.pushState(null, '', '#' + page.id); }
+ try { history.pushState({women: activePages === womenPages}, '', '#' + page.id); }
  catch { /* The catalog still works when the embed blocks history changes. */ }
 }
 function move(delta) {
- const target = current + delta;
- if (current >= catalogStart && current <= catalogEnd && target >= catalogStart && target <= catalogEnd) navigateTo(target);
+ const index = activePages.indexOf(leaves[current]);
+ const target = index < 0 ? undefined : activePages[index + delta];
+ if (target) navigateTo(leaves.indexOf(target));
 }
 const clothingMenus = [...document.querySelectorAll('.clothing')];
 document.addEventListener('keydown', event => {
@@ -529,8 +542,8 @@ document.querySelectorAll('.product .photos').forEach(frame => {
    frame.append(arrow);
  }
 });
-pagePrev.addEventListener('click', () => changeColorOrPage(-1));
-pageNext.addEventListener('click', () => changeColorOrPage(1));
+pagePrev.addEventListener('click', () => activePages === womenPages ? move(-1) : changeColorOrPage(-1));
+pageNext.addEventListener('click', () => activePages === womenPages ? move(1) : changeColorOrPage(1));
 showPage();
 </script><script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
