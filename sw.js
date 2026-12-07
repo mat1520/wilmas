@@ -1,4 +1,4 @@
-const imageCache = 'wilmas-images-v3';
+const imageCache = 'wilmas-images-v4';
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
