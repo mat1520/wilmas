@@ -552,6 +552,28 @@ function browseGallery(group, delta) {
  const index = photos.findIndex(photo => !photo.hidden);
  if (photos.length > 1) selectPhoto(group, (index + delta + photos.length) % photos.length);
 }
+function browseProductPhotos(group, delta) {
+ if (group) {
+   const photos = [...group.querySelectorAll('.photos img')];
+   const index = photos.findIndex(photo => !photo.hidden);
+   if (selectPhoto(group, index + delta)) return;
+ }
+ let page = leaves[current];
+ let colors = [...page.querySelectorAll('.colors button')];
+ const selected = colors.findIndex(button => button.getAttribute('aria-pressed') === 'true');
+ const nextColor = colors[selected + delta];
+ if (nextColor) {
+   nextColor.click();
+ } else {
+   move(delta);
+   if (page === leaves[current]) return;
+   page = leaves[current];
+   colors = [...page.querySelectorAll('.colors button')];
+   (delta > 0 ? colors[0] : colors.at(-1))?.click();
+ }
+ const nextGroup = page.querySelector('.angle-group:not([hidden])');
+ if (nextGroup) selectPhoto(nextGroup, delta > 0 ? 0 : nextGroup.querySelectorAll('.photos img').length - 1);
+}
 const photoResize = new ResizeObserver(entries => {
  entries.forEach(({target}) => positionPhotoArrows(target));
 });
@@ -572,8 +594,8 @@ document.querySelectorAll('.product .photos').forEach(frame => {
  new MutationObserver(() => positionPhotoArrows(frame)).observe(frame, {subtree:true, attributes:true, attributeFilter:['hidden']});
  const group = frame.closest('.angle-group');
  for (const [direction, delta, label] of [
-   ['prev', -1, 'Ver foto o prenda anterior'],
-   ['next', 1, 'Ver siguiente foto o prenda'],
+   ['prev', -1, 'Ver foto, color o prenda anterior'],
+   ['next', 1, 'Ver siguiente foto, color o prenda'],
  ]) {
    const arrow = document.createElement('button');
    arrow.type = 'button';
@@ -581,8 +603,7 @@ document.querySelectorAll('.product .photos').forEach(frame => {
    arrow.setAttribute('aria-label', label);
    arrow.addEventListener('click', () => {
      const hadFocus = document.activeElement === arrow;
-     if (group) browseGallery(group, delta);
-     else move(delta);
+     browseProductPhotos(group, delta);
      if (hadFocus) {
        const selector = '.photo-' + direction;
        leaves[current].querySelector('.angle-group:not([hidden]) ' + selector + ', .photos:not(.angle-group .photos) ' + selector)?.focus({preventScroll:true});
