@@ -432,14 +432,15 @@ const leaves = [...document.querySelectorAll('.leaf')];
 const position = document.querySelector('#position');
 const pagePrev = document.querySelector('#page-prev');
 const pageNext = document.querySelector('#page-next');
-const catalogStart = leaves.findIndex(page => page.id === 'conjuntos-1');
-const womenStart = leaves.findIndex(page => page.id === 'mujer-conjuntos');
-const ordersPage = leaves.findIndex(page => page.id === 'pedidos');
-const menPages = leaves.slice(catalogStart, womenStart);
-const womenPages = [...leaves.slice(womenStart), leaves[ordersPage]];
+const ordersPage = leaves.find(page => page.id === 'pedidos');
+const catalogPages = leaves.filter(page => page.id !== 'inicio' && page !== ordersPage);
+const isWomenPage = page => page.id.startsWith('mujer-');
+const menPages = [...catalogPages.filter(page => !isWomenPage(page)), ordersPage];
+const womenPages = [...catalogPages.filter(isWomenPage), ordersPage];
 let activePages = menPages;
 function catalogFor(target, fromWomen) {
- return target >= womenStart || (target === ordersPage && fromWomen) ? womenPages : menPages;
+ const page = leaves[target];
+ return isWomenPage(page) || (page === ordersPage && fromWomen) ? womenPages : menPages;
 }
 let current = 0;
 function showPage() {
@@ -450,9 +451,9 @@ function showPage() {
  activePages = catalogFor(target, history.state?.women);
  renderPage(target);
 }
-function renderPage(target, keyboard = false) {
+function renderPage(target, keyboard = false, direction = Math.sign(target - current)) {
  const page = leaves[target];
- page.style.setProperty('--travel', target < current ? '-24px' : '24px');
+ page.style.setProperty('--travel', direction < 0 ? '-24px' : '24px');
  leaves.forEach((leaf, index) => {
    leaf.hidden = index !== target;
    leaf.classList.toggle('active', index === target);
@@ -480,20 +481,20 @@ function renderPage(target, keyboard = false) {
    heading.focus({preventScroll:true});
  }
 }
-function navigateTo(target, keyboard = false) {
+function navigateTo(target, keyboard = false, direction) {
  const page = leaves[target];
  if (!page) return;
  const nextCatalog = catalogFor(target, activePages === womenPages);
  if (target === current && page.classList.contains('active') && activePages === nextCatalog) return;
  activePages = nextCatalog;
- renderPage(target, keyboard);
+ renderPage(target, keyboard, direction);
  try { history.pushState({women: activePages === womenPages}, '', '#' + page.id); }
  catch { /* The catalog still works when the embed blocks history changes. */ }
 }
 function move(delta) {
  const index = activePages.indexOf(leaves[current]);
  const target = index < 0 ? undefined : activePages[index + delta];
- if (target) navigateTo(leaves.indexOf(target));
+ if (target) navigateTo(leaves.indexOf(target), false, delta);
 }
 const clothingMenus = [...document.querySelectorAll('.clothing')];
 document.addEventListener('keydown', event => {
