@@ -428,6 +428,29 @@ document.querySelectorAll('.colors button').forEach(button => button.addEventLis
  card.querySelector('.order').href = 'https://wa.me/593963966120?text=' + encodeURIComponent(message);
 }));
 
+// Keep each button's original gallery index when changing the display order.
+const blackChoices = new Map();
+document.querySelectorAll('.product article').forEach(card => {
+ const colors = card.querySelector('.colors');
+ const black = [...(colors?.querySelectorAll('button') ?? [])]
+   .find(button => button.dataset.color?.trim().toLowerCase() === 'negro');
+ if (!black) return;
+ const index = Number(black.dataset.index);
+ const groups = card.querySelectorAll('.angle-group');
+ const photo = groups.length
+   ? groups[index]?.querySelector('.photos img')
+   : card.querySelectorAll('.photos img')[index];
+ if (!photo) return;
+ colors.prepend(black);
+ black.click();
+ blackChoices.set(card.closest('.leaf').id, {button: black, photo});
+});
+document.querySelectorAll('.collage-tile').forEach(tile => {
+ const cover = tile.querySelector('img');
+ const black = blackChoices.get(tile.hash.slice(1));
+ if (cover && black) cover.setAttribute('src', black.photo.getAttribute('src'));
+});
+
 const leaves = [...document.querySelectorAll('.leaf')];
 const position = document.querySelector('#position');
 const pagePrev = document.querySelector('#page-prev');
@@ -510,6 +533,7 @@ document.addEventListener('click', event => {
  const target = leaves.findIndex(page => '#' + page.id === link.getAttribute('href'));
  if (target < 0) return;
  event.preventDefault();
+ if (link.matches('.collage-tile')) blackChoices.get(leaves[target].id)?.button.click();
  clothingMenus.forEach(menu => { menu.open = false; });
  navigateTo(target, event.detail === 0);
 });
