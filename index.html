@@ -629,8 +629,7 @@ function renderPage(target, keyboard = false, direction = Math.sign(target - cur
  });
  current = target;
  const index = activePages.indexOf(page);
- pagePrev.disabled = index <= 0;
- pageNext.disabled = index < 0 || index === activePages.length - 1;
+ updatePager();
  position.setAttribute('aria-label','Página del catálogo');
  position.value = index < 0 ? '' : (index + 1) + ' / ' + activePages.length;
  page.querySelectorAll('.nike-models a').forEach(link => {
@@ -704,7 +703,7 @@ const surface = document.querySelector('main');
 let gesture;
 surface.addEventListener('pointerdown', event => {
  if (!event.isPrimary || event.button !== 0 || event.target.closest('a, button, .new-drop, .product-actions .colors')) return;
- gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, gallery: event.target.closest(".angle-group .photos")?.parentElement};
+ gesture = {id: event.pointerId, x: event.clientX, y: event.clientY};
 });
 window.addEventListener('pointercancel', event => {
  if (gesture?.id === event.pointerId) gesture = undefined;
@@ -715,18 +714,39 @@ window.addEventListener('pointerup', event => {
  const dy = event.clientY - gesture.y;
  const gallery = gesture.gallery;
  gesture = undefined;
- if (Math.abs(dx) < 42 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
- const delta = dx < 0 ? 1 : -1;
- if (gallery) browseGallery(gallery, delta);
- else move(delta);
+ const horizontal = Math.abs(dx) > Math.abs(dy) * 1.3;
+ const distance = horizontal ? dx : dy;
+ if (Math.abs(distance) < 42) return;
+ const delta = distance < 0 ? 1 : -1;
+ if (leaves[current].matches('.product')) browseCatalog(delta);
+ else if (horizontal) move(delta);
 });
+let wheelTimer;
+let wheelDistance = 0;
+let wheelHandled = false;
+surface.addEventListener('wheel', event => {
+ if (event.ctrlKey || dropInvite.open || !leaves[current].matches('.product') ||
+     event.target.closest('.colors')) return;
+ event.preventDefault();
+ clearTimeout(wheelTimer);
+ wheelTimer = setTimeout(() => {
+   wheelDistance = 0;
+   wheelHandled = false;
+ }, 160);
+ if (wheelHandled) return;
+ const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+ wheelDistance += distance * (event.deltaMode ? 40 : 1);
+ if (Math.abs(wheelDistance) < 32) return;
+ wheelHandled = true;
+ browseCatalog(Math.sign(wheelDistance));
+}, {passive:false});
 surface.addEventListener('dragstart', event => event.preventDefault());
 window.addEventListener('hashchange', showPage);
 window.addEventListener('popstate', showPage);
 document.addEventListener('keydown', event => {
- if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('button, a, input, select, textarea')) return;
- if (event.key === 'ArrowLeft') move(-1);
- if (event.key === 'ArrowRight') move(1);
+ if (dropInvite.open || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('button, a, input, select, textarea')) return;
+ if (event.key === 'ArrowLeft') browseCatalog(-1);
+ if (event.key === 'ArrowRight') browseCatalog(1);
 });
 function selectPhoto(group, index) {
  const photos = [...group.querySelectorAll('.photos img')];
@@ -734,10 +754,19 @@ function selectPhoto(group, index) {
  photos.forEach((photo, i) => photo.hidden = i !== index);
  return true;
 }
-function browseGallery(group, delta) {
- const photos = [...group.querySelectorAll('.photos img')];
- const index = photos.findIndex(photo => !photo.hidden);
- if (photos.length > 1) selectPhoto(group, (index + delta + photos.length) % photos.length);
+function browseCatalog(delta) {
+ const page = leaves[current];
+ browseProductPhotos(page.querySelector('.angle-group:not([hidden])'), delta);
+ updatePager();
+}
+function updatePager() {
+ const page = leaves[current];
+ const index = activePages.indexOf(page);
+ const group = page.querySelector('.angle-group:not([hidden])');
+ const hasEarlierPhoto = group?.querySelector('.photos img:first-of-type')?.hidden;
+ const hasEarlierColor = page.querySelector('.colors button:first-child')?.getAttribute('aria-pressed') === 'false';
+ pagePrev.disabled = index < 0 || (index === 0 && !hasEarlierPhoto && !hasEarlierColor);
+ pageNext.disabled = index < 0 || index === activePages.length - 1;
 }
 function browseProductPhotos(group, delta) {
  if (group) {
@@ -790,7 +819,7 @@ document.querySelectorAll('.product .photos').forEach(frame => {
    arrow.setAttribute('aria-label', label);
    arrow.addEventListener('click', () => {
      const hadFocus = document.activeElement === arrow;
-     browseProductPhotos(group, delta);
+     browseCatalog(delta);
      if (hadFocus) {
        const selector = '.photo-' + direction;
        leaves[current].querySelector('.angle-group:not([hidden]) ' + selector + ', .photos:not(.angle-group .photos) ' + selector)?.focus({preventScroll:true});
