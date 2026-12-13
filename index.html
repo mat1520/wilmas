@@ -478,8 +478,11 @@ const catalogColorOrder = [
 const colorRank = new Map(catalogColorOrder.map((color, index) => [color, index]));
 document.querySelectorAll('.product .colors').forEach(colors => {
  const choices = [...colors.querySelectorAll('button[data-color]')];
- choices.sort((a, b) =>
-   (colorRank.get(a.dataset.color) ?? Infinity) - (colorRank.get(b.dataset.color) ?? Infinity));
+ const cargoTones = colors.closest('#mujer-pantalon-cargo')
+   ? new Map([['Gris', 'Gris claro'], ['Café', 'Topo']])
+   : new Map();
+ const rank = button => colorRank.get(cargoTones.get(button.dataset.color) ?? button.dataset.color) ?? Infinity;
+ choices.sort((a, b) => rank(a) - rank(b));
  colors.append(...choices);
 });
 
